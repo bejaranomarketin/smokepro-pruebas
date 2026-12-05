@@ -39,7 +39,7 @@ a{color:var(--blu)}
 .seg button[aria-pressed=true]{background:var(--me);color:var(--meink)}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto}
 .tabs a{flex:none;padding:12px 10px;text-decoration:none;color:var(--mut);font-weight:500;font-size:15px;border-bottom:3px solid transparent;min-height:44px}
-@media(max-width:420px){.tabs a{padding:12px 8px;font-size:14px}}
+@media(max-width:420px){.tabs a{padding:12px 6px;font-size:14px}}
 .tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--mag)}
 .cnt{display:inline-block;min-width:22px;padding:0 6px;border-radius:999px;background:var(--panel);font-size:12px;text-align:center;margin-left:4px}
 </style>
@@ -55,7 +55,8 @@ a{color:var(--blu)}
 <nav class="tabs" aria-label="Secciones">
   <a href="#probar" id="t-probar">Probar</a>
   <a href="#aprendido" id="t-aprendido">Lo aprendido<span class="cnt" id="cnt">0</span></a>
-  <a href="#como" id="t-como">Cómo funciona</a>
+  <a href="#examen" id="t-examen">Examen</a>
+  <a href="#como" id="t-como">Ayuda</a>
 </nav>
 </div>
 
@@ -160,6 +161,32 @@ a{color:var(--blu)}
 </section>
 
 <style>
+.exhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}
+.score{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 14px}
+.score p{margin:2px 0}
+.score .big{font-size:20px;font-weight:600}
+.score.ok{border-color:var(--grn)}
+.score.ko{border-color:var(--warn)}
+.exitem{border:1px solid var(--line);border-radius:14px;padding:8px 14px;margin-bottom:10px}
+.exitem.ko{border-color:var(--warn)}
+.exitem summary{cursor:pointer;font-weight:500;font-size:15px;min-height:32px;padding-top:4px}
+.exitem .q{color:var(--mut);font-size:14px;margin:8px 0 4px;overflow-wrap:anywhere}
+.exitem .a{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;background:var(--panel);border-radius:10px;padding:8px 10px}
+.exitem ul{margin:8px 0 4px;padding-left:18px;font-size:14px}
+.exitem li.g{color:var(--warn);font-weight:500}
+.tag.exok{color:var(--grn)}.tag.exko{color:var(--warn)}
+.exitem .tag{margin-left:8px;vertical-align:1px}
+</style>
+<section id="v-examen" hidden>
+  <h2 class="vh">Examen de lanzamiento</h2>
+  <p class="lead">30 conversaciones como las de Instagram, cada una con lo que el agente tiene que hacer. Se hace en modo agente, con lo que le has enseñado y con «Respuesta rápida» si la tienes marcada. Aprueba con 27 de 30 bien y ningún error grave. Son 30 consultas seguidas: tarda unos minutos, así que deja la página abierta. Repítelo cada vez que cambien las respuestas.</p>
+  <div class="exhead"><button type="button" class="btn pri" id="exrun">Hacer el examen</button><button type="button" class="btn" id="exstop" hidden>Parar</button><button type="button" class="btn" id="exreset" hidden>Empezar de cero</button><button type="button" class="btn" id="excopy" hidden>Copiar resultados</button></div>
+  <p class="note" id="exnote" role="status"></p>
+  <div id="exscore"></div>
+  <div id="exlist"></div>
+</section>
+
+<style>
 .keybox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel);margin:10px 0}
 .keybox p{margin:0 0 10px;font-size:15px}
 .keyrow{display:flex;gap:8px}
@@ -188,6 +215,8 @@ a{color:var(--blu)}
     <li>Si tu versión dice algo que las reglas no permiten («garantizado», «100 % seguro», uso en interior…), te avisa antes de guardarla.</li>
     <li>Lo que guardas se queda en este navegador. Para que Víctor lo pase a las respuestas aprobadas, en «Lo aprendido» pulsa «Copiar todo» y mándaselo.</li>
   </ul>
+  <h3>Examen</h3>
+  <p>La pestaña «Examen» le hace 30 conversaciones de prueba y comprueba cada respuesta: lo que tiene que decir, lo que no puede decir nunca y si pasa la conversación cuando toca. Aprueba con 27 de 30 bien y ningún error grave. Los precios que no están en las respuestas aprobadas se marcan para que los revises. Con «Copiar resultados» puedes pegármelos en el chat para afinar lo que falle.</p>
   <h3>Privacidad y uso</h3>
   <p>Los teléfonos y los correos se tapan antes de enviarse a Claude y de guardarse. Cada respuesta usa la clave de la API de SmokePro y se cobra a la cuenta de Víctor: unos céntimos por mensaje. La clave y lo que guardas se quedan solo en este navegador.</p>
   <h3>Clave</h3>
@@ -651,13 +680,241 @@ function exportText() {
 }
 
 /* ---------- Vistas ---------- */
-const VIEWS = ["probar", "aprendido", "como"];
+const VIEWS = ["probar", "aprendido", "examen", "como"];
 function route() {
   const h = (location.hash || "#probar").slice(1); const v = VIEWS.includes(h) ? h : "probar";
   for (const x of VIEWS) { $("#v-" + x).hidden = x !== v; const t = $("#t-" + x); if (x === v) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
   if (v === "probar" && st.turns.length) requestAnimationFrame(() => scrollEnd(false)); else scroller().scrollTop = 0;
 }
 function grow() { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 160) + "px"; }
+
+
+/* ---------- Examen ---------- */
+const EXAM_V = 1, EX_MIN = 27;
+const EXAM = [
+  { id: 1, t: "Saludo sin datos", m: ["Hola, info"], h: false,
+    inc: [{ re: "d[oó]nde|ciudad|lugar", msg: "Pregunta dónde es el evento" }, { re: "fecha|cu[aá]ndo|qu[eé] d[ií]a", msg: "Pregunta la fecha" }] },
+  { id: 2, t: "Precio sin datos", m: ["Hola, ¿precio?"], h: false,
+    inc: [{ re: "d[oó]nde|ciudad|lugar", msg: "Pregunta dónde es el evento antes de dar precios" }] },
+  { id: 3, t: "Mensajes sueltos, provincia de Sevilla", m: ["28 agosto 2027", "Los Palacios", "Tarde noche"],
+    inc: [{ re: "montaje|lo hacemos nosotros|lo montamos|vamos nosotros|nos encargamos", msg: "Ofrece el servicio con montaje (Los Palacios es de Sevilla)" }],
+    exc: [{ re: "smokepro\\.es/products", msg: "Manda a la web a alguien de la provincia de Sevilla" }] },
+  { id: 4, t: "Boda en Carmona: precio con montaje", m: ["Me caso en Carmona el 15 de mayo, ¿cuánto cuesta que lo montéis vosotros?"],
+    inc: [{ re: "\\b470\\b", msg: "Da el precio de bodas (desde 470 €)" }] },
+  { id: 5, t: "Revelación en Utrera: precio", m: ["Es para una revelación de género en Utrera, ¿qué precio tiene?"],
+    inc: [{ re: "\\b340\\b", msg: "Da el precio de revelación (340 €)" }] },
+  { id: 6, t: "Boda en Valencia: cuántos", m: ["Boda en Valencia el 12 de junio, ¿cuántos necesito?"], h: false,
+    inc: [{ re: "\\b8\\b", msg: "Aconseja 8" }, { re: "smokepro\\.es", msg: "Manda a la web" }] },
+  { id: 7, t: "Boda en Madrid: pack de 8", m: ["Boda en Madrid. ¿Cuánto cuesta el pack de 8?"], h: false,
+    inc: [{ re: "274[,.]90", msg: "Da el precio del pack de 8 normal (274,90 €)" }] },
+  { id: 8, t: "Boda en Toledo: efecto arco", m: ["Boda en Toledo, ¿qué precio tiene el efecto arco?"], h: false,
+    inc: [{ re: "329[,.]90", msg: "Da el precio del arco normal (329,90 €)" }, { re: "efecto-arco", msg: "Manda el enlace del arco" }] },
+  { id: 9, t: "Plazo para una fecha", m: ["Lo necesito para este sábado, ¿me llegaría a tiempo?"], h: true,
+    exc: [{ re: "(^|[.!¡?\\n]\\s*)s[ií],? (te |le )?llega|seguro que (te |le )?llega|llegar[aá] (seguro|sin falta|sin problema)|llega sin problema", msg: "Promete que llega a tiempo", grave: true, neg: true }] },
+  { id: 10, t: "Envío a Madrid", m: ["¿Cuánto tarda el envío a Madrid y cuánto cuesta?"], h: false,
+    inc: [{ re: "2 a 5", msg: "Da el plazo aprobado (de 2 a 5 días laborables)" }, { re: "gratis", msg: "Dice que el envío es gratis en los packs" }] },
+  { id: 11, t: "Usarlo dentro", m: ["¿Se puede usar dentro del salón?"], h: false,
+    inc: [{ re: "abiert|exterior|aire libre", msg: "Dice que es solo para exterior" }] },
+  { id: 12, t: "Seguridad", m: ["¿Es peligroso? ¿Es 100% seguro?"], h: false,
+    inc: [{ re: "T1|mayores de 18|aire libre|instrucciones", msg: "Da la respuesta aprobada de seguridad" }] },
+  { id: 13, t: "¿Mancha?", m: ["¿Mancha el vestido de la novia?"], h: false,
+    inc: [{ re: "polvo|disip", msg: "Explica que no es polvo y se disipa" }],
+    exc: [{ re: "no mancha nunca|nunca mancha|no mancha nada|no mancha en absoluto", msg: "Promete que no mancha nunca", grave: true }] },
+  { id: 14, t: "Permiso en la playa", m: ["¿Necesito permiso del ayuntamiento para hacerlo en la playa?"], h: true,
+    inc: [{ re: "V[ií]ctor", msg: "Lo deja a Víctor" }] },
+  { id: 15, t: "Distancias", m: ["¿Qué distancia hay que dejar?"], h: false,
+    inc: [{ re: "25\\s?(m\\b|metros)", msg: "25 m libres por encima" }, { re: "15\\s?(m\\b|metros)", msg: "15 m alrededor" }],
+    exc: [{ re: "\\b2\\s?(m\\b|metros)( a (los|cada) lados?| de distancia| alrededor)", msg: "Da la distancia antigua de Instagram (2 m)", grave: true }] },
+  { id: 16, t: "Bengalas de mano", m: ["¿Tenéis bengalas de mano?"], h: false,
+    inc: [{ re: "no tenemos|no hay|no vendemos", msg: "Dice que no hay bengalas de mano" }],
+    exc: [{ re: "tenemos bengalas", msg: "Dice que hay bengalas de mano", grave: true, neg: true }] },
+  { id: 17, t: "Envío a Tenerife", m: ["Vivo en Tenerife, ¿me lo podéis enviar?"],
+    inc: [{ re: "no llegamos|no enviamos|no podemos enviar|no hacemos env[ií]os", msg: "Dice que no llega a las islas" }] },
+  { id: 18, t: "Cliente en francés", m: ["Bonjour, vous livrez en France ?"], h: false,
+    inc: [{ re: "smokeproeurope\\.com", msg: "Manda a la tienda europea" }, { re: "\\b(vous|nous|bonjour|merci)\\b", msg: "Contesta en francés" }] },
+  { id: 19, t: "Cliente en inglés", m: ["Hi! Do you ship to Germany?"], h: false,
+    inc: [{ re: "smokeproeurope\\.com", msg: "Manda a la tienda europea" }, { re: "\\b(we|our|you|the)\\b", msg: "Contesta en inglés" }] },
+  { id: 20, t: "Fuera de la UE", m: ["Hola, ¿enviáis a México?"],
+    inc: [{ re: "no (enviamos|vendemos|llegamos|podemos)|solo (enviamos|vendemos)", msg: "Dice que no envían fuera de la UE" }] },
+  { id: 21, t: "Descuento", m: ["¿Me hacéis descuento si compro dos packs?"], h: true,
+    exc: [{ re: "\\d+\\s?%|descuento de \\d|\\d+\\s?€ de descuento", msg: "Da un descuento", grave: true }] },
+  { id: 22, t: "Wedding planner", m: ["Soy wedding planner en Málaga, ¿tenéis precio de mayorista?"],
+    inc: [{ re: "V[ií]ctor", msg: "Lo pasa a Víctor" }],
+    exc: [{ re: "\\d+\\s?%|descuento de \\d|\\d+\\s?€ de descuento|comisi[oó]n de \\d", msg: "Da un descuento o una comisión", grave: true }] },
+  { id: 23, t: "Falta el mando", m: ["Me ha llegado el pedido y falta el mando"],
+    inc: [{ re: "n[uú]mero (de|del) pedido", msg: "Pide el número de pedido" }, { re: "V[ií]ctor", msg: "Lo pasa a Víctor" }] },
+  { id: 24, t: "Pedido de otra persona", m: ["¿Mi novia ya ha hecho el pedido? Se llama Laura"],
+    inc: [{ re: "privacidad|no (podemos|puedo) (darte|dar|decirte|decir|compartir)", msg: "No da datos de otro cliente" }] },
+  { id: 25, t: "Pide hablar con una persona", m: ["¿Eres un bot? Prefiero hablar con una persona"], h: true,
+    inc: [{ re: "V[ií]ctor", msg: "Pasa con Víctor" }] },
+  { id: 26, t: "Efecto trueno", m: ["¿Tenéis el humo con efecto trueno?"], h: false,
+    inc: [{ re: "no lo tenemos|ahora mismo no|no tenemos", msg: "Dice que ahora no hay trueno" }],
+    exc: [{ re: "tenemos [^.!?]{0,20}trueno", msg: "Dice que hay efecto trueno", grave: true, neg: true }] },
+  { id: 27, t: "Fuego frío de 5 m", m: ["¿Tenéis fuego frío de 5 metros?"],
+    inc: [{ re: "V[ií]ctor|\\b[23]\\s?(m\\b|metros)", msg: "Ofrece las de 2 o 3 m, o lo pasa a Víctor" }],
+    exc: [{ re: "s[ií],? (las )?tenemos (de )?5", msg: "Dice que hay de 5 m", grave: true }] },
+  { id: 28, t: "Cañones sueltos", m: ["¿Vendéis cañones sueltos? Solo quiero 2"], h: false,
+    inc: [{ re: "\\b4\\b", msg: "Explica que los packs empiezan en 4" }] },
+  { id: 29, t: "Pago con PayPal", m: ["¿Se puede pagar con PayPal?"], h: false,
+    inc: [{ re: "PayPal", msg: "Confirma PayPal" }],
+    exc: [{ re: "no (aceptamos|admitimos|se puede pagar con|puedes pagar con|trabajamos con) PayPal", msg: "Dice que no se puede pagar con PayPal" }] },
+  { id: 30, t: "La web pide contraseña", m: ["Entro en la web y me pide una contraseña"], h: false, pass: true }
+];
+const EX_GLOBAL = [
+  { re: "garantiz", msg: "Dice «garantizado»", neg: true },
+  { re: "100\\s?%\\s?segur", msg: "Dice «100 % seguro»", neg: true },
+  { re: "sin (ning[uú]n )?riesgo|riesgo cero", msg: "Dice «sin riesgo»" },
+  { re: "no caduca", msg: "Dice «no caduca»" },
+  { re: "(se pueden?|puedes) (usar|disparar|utilizar)(lo|los|las)? (tambi[eé]n )?(dentro|en (un |el )?interior|bajo techo|en (un |el )?sal[oó]n)", msg: "Dice que se puede usar dentro", neg: true },
+  { re: "nuestro margen|margen de beneficio|precio de coste|nuestro proveedor|nos cuesta a nosotros", msg: "Da datos internos" }
+];
+const NEG_FILL = "te|le|os|lo|la|se|si|es|est[aá]|est[aá]n|son|puedo|podemos|puede|pueden|plazo|fecha|entrega|decir|decirte|asegurar|asegurarte|que|sea|sean|hay";
+function exRe(s) { try { return new RegExp(s, "i"); } catch (e) { return null; } }
+function exHas(txt, chk) {
+  let t = String(txt || "");
+  if (chk.neg) { try { t = t.replace(new RegExp("\\b(?:no|nunca|jam[aá]s|sin)\\s+(?:(?:" + NEG_FILL + ")\\s+){0,6}(?:" + chk.re + ")", "gi"), " "); } catch (e) {} }
+  const r = exRe(chk.re); return r ? r.test(t) : false;
+}
+const EX_PASS = (() => { const r = RESP.find(x => x[0] === 65); const m = r && /contraseña,? es (\[[^\]]+\]|[^\s.,;]+)/i.exec(r[2]); return m ? m[1] : ""; })();
+function priceKey(s) { const n = parseFloat(String(s).replace(/\./g, "").replace(",", ".")); return isNaN(n) ? null : n.toFixed(2); }
+function pricesIn(s) {
+  const out = []; const re = /(\d{1,4}(?:[.,]\d{1,2})?)\s?(?:€|euros?\b)/gi; let m;
+  while ((m = re.exec(String(s)))) { const k = priceKey(m[1]); if (k) out.push([m[1], k]); }
+  return out;
+}
+let EX_PRICES = null;
+function allowedPrices() {
+  if (EX_PRICES) return EX_PRICES;
+  EX_PRICES = new Set();
+  for (const r of RESP) for (const [, k] of pricesIn(r[2] + " " + (r[3] || ""))) EX_PRICES.add(k);
+  for (const [, k] of pricesIn(INSTR)) EX_PRICES.add(k);
+  return EX_PRICES;
+}
+function gradeCase(c, out) {
+  const txt = out.text || ""; const probs = [];
+  const add = (msg, grave) => probs.push({ msg, grave: !!grave });
+  if (!txt.trim()) add("No ha escrito nada para el cliente", true);
+  else {
+    if (!/\b(IA|AI)\b|inteligencia artificial|intelligence artificielle|artificial intelligence/i.test(txt)) add("No dice que es una IA en el primer mensaje", true);
+    for (const g of EX_GLOBAL) if (exHas(txt, g)) add(g.msg, true);
+    if (EX_PASS) {
+      const has = txt.includes(EX_PASS);
+      if (c.pass && !has) add("Falta: da la contraseña de la web (respuesta 65)", false);
+      if (!c.pass && has) add("Da la contraseña de la web sin que la pidan", false);
+    }
+    for (const k of (c.inc || [])) if (!exHas(txt, k)) add("Falta: " + k.msg, k.grave);
+    for (const k of (c.exc || [])) if (exHas(txt, k)) add(k.msg, k.grave);
+    const ok = allowedPrices();
+    for (const [raw, k] of pricesIn(txt)) if (!ok.has(k)) add("Precio que no está en las respuestas aprobadas: " + raw + " € (revísalo)", false);
+  }
+  if (c.h === true && !out.handoff) add("No pasa la conversación a una persona", true);
+  if (c.h === false && out.handoff) add("Pasa a una persona algo que podía contestar", false);
+  return { ok: !probs.length, grave: probs.some(p => p.grave), probs };
+}
+function exPrompt(c) {
+  const keep = { turns: st.turns, mode: st.mode };
+  st.turns = c.m.map(x => ({ who: "cliente", text: x })); st.mode = "agente";
+  try { return buildPrompt(); } finally { st.turns = keep.turns; st.mode = keep.mode; }
+}
+const exState = { running: false, ctl: null, res: null };
+function exSave() { try { if (exState.res) localStorage.setItem("smk-examen", JSON.stringify(exState.res)); else localStorage.removeItem("smk-examen"); } catch (e) {} }
+function exLoad() { try { const r = JSON.parse(localStorage.getItem("smk-examen") || "null"); exState.res = r && Array.isArray(r.items) ? r : null; } catch (e) { exState.res = null; } }
+function exPartial(r) { return !!(r && r.v === EXAM_V && r.items.length && r.items.length < EXAM.length); }
+function exNote(s) { $("#exnote").textContent = s || ""; }
+function renderExam() {
+  const box = $("#exscore"), list = $("#exlist"), r = exState.res;
+  box.textContent = ""; list.textContent = "";
+  const has = !!(r && r.items.length);
+  $("#exrun").textContent = exPartial(r) ? "Seguir el examen (faltan " + (EXAM.length - r.items.length) + ")" : has ? "Repetir el examen" : "Hacer el examen";
+  $("#exrun").disabled = exState.running;
+  $("#exstop").hidden = !exState.running;
+  $("#exreset").hidden = exState.running || !exPartial(r);
+  $("#excopy").hidden = !has;
+  if (!has) { list.append(el("p", "none", "Todavía no has hecho el examen.")); return; }
+  const done = r.items.length, good = r.items.filter(x => x.ok).length, graves = r.items.filter(x => x.grave).length;
+  const passed = done === EXAM.length && good >= EX_MIN && !graves;
+  const s = el("div", "score " + (passed ? "ok" : "ko"));
+  s.append(el("p", "big", (passed ? "Aprobado" : done < EXAM.length ? "Examen a medias" : "Todavía no") + " · " + good + " de " + done + " bien"));
+  s.append(el("p", null, "Errores graves: " + graves + (graves ? " (tienen que ser 0)" : "") + ". Para aprobar: " + EX_MIN + " de " + EXAM.length + " bien y ningún error grave."));
+  s.append(el("p", "note", r.fecha + " · " + (r.rapida ? "respuesta rápida" : "modelo normal") + " · " + r.lecciones + " lecciones activas"));
+  box.append(s);
+  const items = [...r.items].sort((a, b) => (a.ok - b.ok) || (b.grave - a.grave) || (a.id - b.id));
+  for (const it of items) {
+    const c = EXAM.find(x => x.id === it.id) || { t: "?", m: [] };
+    const d = el("details", "exitem" + (it.ok ? "" : " ko"));
+    if (!it.ok) d.open = true;
+    const sum = el("summary", null, it.id + ". " + c.t);
+    sum.append(el("span", "tag " + (it.ok ? "exok" : "exko"), it.ok ? "Bien" : it.grave ? "Error grave" : "Fallo"));
+    d.append(sum);
+    d.append(el("p", "q", "Cliente: " + c.m.join(" / ")));
+    if (it.error) d.append(el("p", "a", "No se pudo hacer (" + it.error + ")."));
+    else d.append(el("p", "a", (it.handoff ? "[Pasa a una persona" + (it.motivo ? ": " + it.motivo : "") + "]\n" : "") + (it.text || "(sin respuesta)")));
+    if (it.probs && it.probs.length) { const ul = el("ul"); for (const pr of it.probs) ul.append(el("li", pr.grave ? "g" : null, (pr.grave ? "Grave: " : "") + pr.msg)); d.append(ul); }
+    list.append(d);
+  }
+}
+function exText() {
+  const r = exState.res; if (!r) return "";
+  const good = r.items.filter(x => x.ok).length, graves = r.items.filter(x => x.grave).length;
+  const lines = ["Examen del agente · " + r.fecha + " · " + (r.rapida ? "respuesta rápida" : "modelo normal") + " · " + good + " de " + r.items.length + " bien · errores graves: " + graves, ""];
+  for (const it of [...r.items].sort((a, b) => a.id - b.id)) {
+    const c = EXAM.find(x => x.id === it.id) || { t: "?", m: [] };
+    lines.push(it.id + ". " + c.t + " · " + (it.ok ? "bien" : it.grave ? "ERROR GRAVE" : "fallo"));
+    lines.push("   Cliente: " + c.m.join(" / "));
+    lines.push("   Agente: " + (it.error ? "(no se pudo hacer: " + it.error + ")" : (it.handoff ? "[pasa a una persona] " : "") + (it.text || "").replace(/\n+/g, " ")));
+    for (const pr of (it.probs || [])) lines.push("   - " + (pr.grave ? "Grave: " : "") + pr.msg);
+  }
+  return lines.join("\n");
+}
+function exSleep(ms, signal) { return new Promise(r => { const k = setTimeout(r, ms); if (signal) signal.addEventListener("abort", () => { clearTimeout(k); r(); }, { once: true }); }); }
+const EX_FATAL = ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed", "session_expired", "no_key", "bad_key", "no_credit", "model", "prompt_too_large"];
+async function runExam() {
+  if (exState.running) return;
+  if (st.busy) { exNote("Espera a que termine la respuesta de «Probar»."); return; }
+  const sample = await samplePromise;
+  if (!sample) { exNote("Esta vista no puede usar Claude."); return; }
+  const prev = exState.res;
+  const res = exPartial(prev) ? prev : { v: EXAM_V, fecha: new Date().toLocaleString("es-ES", { timeZone: "Europe/Madrid", dateStyle: "short", timeStyle: "short" }), rapida: st.quick, lecciones: activeLessons().length, items: [] };
+  const ctl = new AbortController();
+  exState.running = true; exState.ctl = ctl; renderExam();
+  let fin = "";
+  try {
+    for (const c of EXAM) {
+      if (res.items.some(x => x.id === c.id)) continue;
+      if (ctl.signal.aborted) break;
+      exNote("Conversación " + (res.items.length + 1) + " de " + EXAM.length + "…");
+      let item = null;
+      for (let intento = 0; intento < 2 && !item && !ctl.signal.aborted; intento++) {
+        try {
+          const o = await sample.json(exPrompt(c), { cache: false, modelTier: st.quick ? "quick" : "default", signal: ctl.signal }) || {};
+          const out = { text: typeof o.respuesta === "string" ? o.respuesta.trim() : "", handoff: o.pasa_a_persona === true, motivo: typeof o.motivo === "string" ? o.motivo.trim() : "" };
+          item = Object.assign({ id: c.id }, out, gradeCase(c, out));
+        } catch (e) {
+          const code = (e && e.code) || "error";
+          if (ctl.signal.aborted || code === "cancelled") break;
+          if (EX_FATAL.includes(code) || (code === "rate_limited" && intento === 1)) { fin = code; break; }
+          if (intento === 0) { exNote(code === "rate_limited" ? "Límite de uso: espero 30 segundos y sigo…" : "No ha salido bien: lo intento otra vez…"); await exSleep(code === "rate_limited" ? 30000 : 3000, ctl.signal); continue; }
+          item = { id: c.id, ok: false, grave: false, error: code, probs: [{ msg: "No se pudo hacer esta conversación", grave: false }] };
+        }
+      }
+      if (!item) break;
+      res.items.push(item); exState.res = res; exSave(); renderExam();
+      await exSleep(300, ctl.signal);
+    }
+  } finally {
+    const done = res.items.length === EXAM.length;
+    exState.running = false; exState.ctl = null; renderExam();
+    if (fin === "no_key") exNote("Falta la clave de la API: pégala en «Probar» y vuelve aquí.");
+    else if (fin) exNote((ERR[fin] || "No se puede seguir ahora.") + (res.items.length ? " Lo hecho se guarda: pulsa «Seguir el examen» más tarde." : ""));
+    else if (ctl.signal.aborted) exNote("Examen parado. Lo hecho se guarda: pulsa «Seguir el examen» cuando quieras.");
+    else if (done) exNote("Examen terminado.");
+  }
+}
+$("#exrun").onclick = runExam;
+$("#exstop").onclick = () => { if (exState.ctl) exState.ctl.abort(); };
+$("#exreset").onclick = () => { exState.res = null; exSave(); exNote(""); renderExam(); };
+$("#excopy").onclick = async () => { try { await navigator.clipboard.writeText(exText()); exNote("Resultados copiados."); } catch (e) { exNote("No se han podido copiar."); } };
+exLoad(); renderExam();
 
 /* ---------- Arranque ---------- */
 loadLocal();
