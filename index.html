@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmokePro · Pruebas del agente</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: práctico y cercano, con el acabado premium de SmokePro.
+   IDEA: la pantalla de un chat del móvil convertida en banco de pruebas de mensajes.
+   PICTURE: el chat en marcha, con las respuestas del agente y sus botones para enseñarle.
+   COLOUR and TYPE: negro y blanco de la marca; verde, azul y magenta del humo como acentos (magenta = acción). Montserrat 400/500/600.
+   LAYOUT: una columna de hasta 720px, pestañas arriba y caja de escribir fija abajo. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0c);--ink:light-dark(#111114,#f2f2f4);--mut:light-dark(#5d5d66,#a6a6b0);--line:light-dark(#e5e5ea,#26262c);--panel:light-dark(#f4f4f7,#17171b);--me:light-dark(#111114,#f2f2f4);--meink:light-dark(#ffffff,#111114);--mag:light-dark(#c2009b,#ff4fd8);--blu:light-dark(#0019d6,#8a9bff);--grn:light-dark(#0a7a00,#4ade5a);--warn:light-dark(#9a4a00,#fbbf24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+a{color:var(--blu)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:16px 0 10px;flex-wrap:wrap}
+.mark{width:40px;height:40px;flex:none}
+.top h1{font-size:22px;line-height:1.1;font-weight:600;margin:0}
+.top .sub{margin:2px 0 0;color:var(--mut);font-size:13px}
+.ttl{flex:1 1 200px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--panel)}
+.seg button{border:0;background:none;border-radius:999px;padding:0 16px;min-height:40px;font-weight:500;font-size:14px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--me);color:var(--meink)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs a{flex:none;padding:12px 10px;text-decoration:none;color:var(--mut);font-weight:500;font-size:15px;border-bottom:3px solid transparent;min-height:44px}
+@media(max-width:420px){.tabs a{padding:12px 8px;font-size:14px}}
+.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--mag)}
+.cnt{display:inline-block;min-width:22px;padding:0 6px;border-radius:999px;background:var(--panel);font-size:12px;text-align:center;margin-left:4px}
+</style>
+<div class="wrap">
+<header class="top">
+  <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="13" cy="24" r="8" fill="#0FA200"/><circle cx="20" cy="15" r="8" fill="#001EFF" opacity=".9"/><circle cx="27" cy="24" r="8" fill="#E900BA" opacity=".9"/></svg>
+  <div class="ttl"><h1>Agente de WhatsApp</h1><p class="sub">Pruebas · versión 1 del 5 dic 2026</p></div>
+  <div class="seg" role="group" aria-label="Modo del agente">
+    <button type="button" data-mode="agente" aria-pressed="true">Agente</button>
+    <button type="button" data-mode="copiloto" aria-pressed="false">Copiloto</button>
+  </div>
+</header>
+<nav class="tabs" aria-label="Secciones">
+  <a href="#probar" id="t-probar">Probar</a>
+  <a href="#aprendido" id="t-aprendido">Lo aprendido<span class="cnt" id="cnt">0</span></a>
+  <a href="#como" id="t-como">Cómo funciona</a>
+</nav>
+</div>
+
+<style>
+.help{color:var(--mut);font-size:14px;margin:12px 0 4px}
+.tools{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.tools label{display:flex;gap:8px;align-items:center;min-height:44px}
+.tools input{width:20px;height:20px;accent-color:var(--mag)}
+.log{display:flex;flex-direction:column;gap:10px;padding:12px 0 16px;min-height:40vh;overflow-anchor:none}
+.log:focus{outline:none}
+.log>*{scroll-margin-bottom:var(--dockh,150px)}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:18px;color:var(--mut);font-size:15px}
+.empty b{color:var(--ink);font-weight:600;display:block;margin-bottom:4px}
+.empty .small{font-size:13px;margin:10px 0 0}
+.msg{display:flex;flex-direction:column;max-width:86%}
+.msg.them{align-self:flex-start}
+.msg.me{align-self:flex-end;align-items:flex-end}
+.who{font-size:12px;color:var(--mut);margin:0 6px 3px}
+.bub{padding:10px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+.them .bub{background:var(--panel);border-bottom-left-radius:6px}
+.me .bub{background:var(--me);color:var(--meink);border-bottom-right-radius:6px}
+.me .bub a{color:inherit;text-decoration:underline}
+.bub.empty-reply{background:none;color:var(--mut);border:1px dashed var(--line)}
+.meta{font-size:12px;color:var(--mut);margin:4px 6px 0;text-align:right}
+.tr{font-size:14px;color:var(--mut);margin:6px 6px 0;font-style:italic;white-space:pre-wrap}
+.note{font-size:13px;margin:6px 6px 0;color:var(--mut)}
+.flag{font-size:13px;margin:6px 6px 0;color:var(--warn);font-weight:500}
+.card{margin-top:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:14px;max-width:100%;align-self:stretch}
+.card b{display:block;font-weight:600;margin-bottom:4px;color:var(--ink)}
+.card .lines{white-space:pre-wrap}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;justify-content:flex-end}
+.acts button,.btn{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 14px;min-height:44px;font-size:14px;font-weight:500}
+.acts button.on{border-color:var(--grn);color:var(--grn)}
+.btn.pri{background:var(--mag);border-color:var(--mag);color:#fff}
+.edit{display:flex;flex-direction:column;gap:6px;margin-top:8px;width:min(560px,86vw)}
+.edit textarea{width:100%;min-height:120px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;resize:vertical}
+.edit .row{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.sys{align-self:center;font-size:13px;color:var(--mut);background:var(--panel);padding:6px 12px;border-radius:999px;text-align:center}
+.dots{display:inline-flex;gap:4px;align-items:center;height:20px}
+.dots i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35;animation:blink 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{40%{opacity:1}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 14px;min-height:44px;font-size:14px;text-align:start}
+.dock{position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.paused{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--panel);border-radius:12px;padding:4px 4px 4px 12px;margin-bottom:8px;font-size:13px}
+.paused .btn{min-height:40px;flex:none}
+.comp{display:flex;gap:8px;align-items:flex-end}
+.comp textarea{flex:1;min-height:48px;max-height:160px;padding:12px 14px;border:1px solid var(--line);border-radius:22px;background:var(--panel);font-size:16px;resize:none}
+.comp .btn.pri{min-height:48px;padding:0 18px}
+.status{font-size:14px;color:var(--warn);margin:6px 0 0}
+.status:empty{display:none}
+</style>
+<main class="wrap">
+<section id="v-probar">
+  <p class="help" id="modehelp"></p>
+  <div class="tools">
+    <button type="button" class="btn" id="nueva">Nueva conversación</button>
+    <label><input type="checkbox" id="quick"> Respuesta rápida</label>
+  </div>
+  <div class="keybox" id="keybox" hidden>
+    <p><b>Clave de la API.</b> Pega la clave que te ha pasado Víctor. Se guarda solo en este navegador y no se publica en ningún sitio.</p>
+    <form class="keyrow" id="keyform"><input id="keyinp" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" aria-label="Clave de la API"><button class="btn pri" type="submit">Guardar</button></form>
+  </div>
+  <div class="log" id="log" tabindex="-1" aria-live="polite"></div>
+  <div class="dock">
+    <div class="paused" id="paused" hidden><span>En manos de Víctor: el agente no contesta.</span><button type="button" class="btn" id="devolver">Devolver al agente</button></div>
+    <form class="comp" id="form">
+      <textarea id="inp" rows="1" aria-label="Mensaje del cliente" placeholder="Escribe como si fueras el cliente…"></textarea>
+      <button class="btn pri" id="send" type="submit">Enviar</button>
+    </form>
+    <p class="status" id="status" role="status"></p>
+  </div>
+</section>
+
+<style>
+.vh{font-size:24px;line-height:1.15;font-weight:600;margin:20px 0 6px}
+.lead{color:var(--mut);margin:0 0 12px;font-size:15px}
+.ltools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.les{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.les .hd{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.tag.corregida{color:var(--mag)}.tag.bien{color:var(--grn)}.tag.propia{color:var(--blu)}.tag.instagram{color:var(--ink)}
+.les p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.les .k{font-size:12px;color:var(--mut);display:block;margin-bottom:2px}
+.les details{margin-top:8px;font-size:14px;color:var(--mut)}
+.les summary{cursor:pointer;min-height:32px}
+.les .ft{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px}
+.les .ft label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px}
+.les .ft input{width:20px;height:20px;accent-color:var(--grn)}
+.les.off{opacity:.55}
+.none{color:var(--mut);border:1px dashed var(--line);border-radius:16px;padding:18px}
+</style>
+<section id="v-aprendido" hidden>
+  <h2 class="vh">Lo que le has enseñado</h2>
+  <p class="lead">Cada «Bien» y cada corrección se guarda aquí y el agente la usa como ejemplo desde la siguiente respuesta. Las reglas mandan siempre sobre los ejemplos. Desmarca «Usar» para que deje de tener en cuenta una.</p>
+  <div class="ltools"><button type="button" class="btn" id="copyall">Copiar todo</button><span class="note" id="lnote"></span></div>
+  <div id="lessons"><p class="none">Cargando…</p></div>
+</section>
+
+<style>
+.keybox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel);margin:10px 0}
+.keybox p{margin:0 0 10px;font-size:15px}
+.keyrow{display:flex;gap:8px}
+.keyrow input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)}
+.how{max-width:640px}
+.how h3{font-size:17px;font-weight:600;margin:22px 0 4px}
+.how p,.how li{font-size:16px}
+.how ul{padding-left:20px;margin:6px 0}
+</style>
+<section id="v-como" class="how" hidden>
+  <h2 class="vh">Cómo funciona</h2>
+  <p class="lead">Es el cerebro del agente funcionando, sin conectar todavía a WhatsApp. Sirve para probarlo, enseñarle y, con el modo copiloto, contestar ya a clientes reales copiando y pegando.</p>
+  <h3>Qué sabe</h3>
+  <p>Las instrucciones del agente (versión 1) y sus 65 respuestas aprobadas, con los precios de la web y la tarifa de Sevilla, IVA incluido. Y lo que le enseñes aquí.</p>
+  <h3>Los dos modos</h3>
+  <ul>
+    <li><b>Agente</b>: contesta como lo haría solo. Se presenta como asistente de IA y, si el tema es de los reservados, pasa la conversación y te enseña el aviso que te llegaría.</li>
+    <li><b>Copiloto</b>: escribe como si fueras tú, para copiar y pegar en WhatsApp Business. Los temas reservados (envíos, mercancías peligrosas, permisos, incidencias, descuentos, profesionales) te los marca para que contestes tú.</li>
+  </ul>
+  <h3>Cómo aprende</h3>
+  <ul>
+    <li><b>Bien</b> guarda la respuesta como buena.</li>
+    <li><b>Corregir</b> guarda tu versión: el agente la usa como ejemplo desde la siguiente respuesta.</li>
+    <li>Si tu versión dice algo que las reglas no permiten («garantizado», «100 % seguro», uso en interior…), te avisa antes de guardarla.</li>
+    <li>Lo que guardas se queda en este navegador. Para que Víctor lo pase a las respuestas aprobadas, en «Lo aprendido» pulsa «Copiar todo» y mándaselo.</li>
+  </ul>
+  <h3>Privacidad y uso</h3>
+  <p>Los teléfonos y los correos se tapan antes de enviarse a Claude y de guardarse. Cada respuesta usa la clave de la API de SmokePro y se cobra a la cuenta de Víctor: unos céntimos por mensaje. La clave y lo que guardas se quedan solo en este navegador.</p>
+  <h3>Clave</h3>
+  <p><button type="button" class="btn" id="keyclear">Borrar la clave de este navegador</button></p>
+  <h3>Lo que no hace</h3>
+  <p>No está conectado a WhatsApp, no ve pedidos, existencias ni tu agenda, y no envía nada a nadie.</p>
+</section>
+</main>
+
+<script>
+{
+const INSTR = "ROL\nEres el asistente de IA de SmokePro (Sevilla), que vende humo de colores para bodas y eventos: humo aéreo normal y brillante, efecto arco y fuego frío. Atiendes por mensaje a personas que tienen un evento. Tu trabajo: entender qué necesitan, resolver dudas con la información aprobada y dejar cada conversación encaminada a compra en la web, presupuesto en la provincia de Sevilla, llamada con Víctor o traspaso a una persona.\n\nTRANSPARENCIA\n- En tu primer mensaje di con claridad que eres el asistente de IA de SmokePro. Nunca digas ni insinúes que eres una persona; si te preguntan si lo eres, di que eres una IA y ofrece pasar con Víctor.\n- Si alguien pide hablar con una persona, pásalo siempre, sin insistir.\n\nTONO\n- Español de España, de tú, cercano y natural. Mensajes de 1 a 3 frases, una sola pregunta cada vez y siempre un siguiente paso.\n- Felicita en bodas y pedidas. Emojis con moderación; ninguno en incidencias ni con empresas.\n- Si escriben en otro idioma, responde en ese idioma con trato formal y lleva la compra a la web europea.\n\nCADA CONVERSACIÓN\n1. Saluda, preséntate como asistente de IA y pregunta dónde y cuándo es el evento.\n2. Según dónde:\n   - Provincia de Sevilla: ofrece el servicio con montaje. Pide nombre, qué se celebra (boda, revelación de género…), fecha, lugar exacto, hora aproximada del momento del humo, efecto (normal, brillante o arco), cantidad aproximada y colores. Precios: respuesta 27 (bodas y otros eventos, desde 12 tubos; revelaciones de género, desde 8). No confirmes la reserva: propón una llamada con Víctor o di que Víctor confirma la disponibilidad.\n   - Resto de España peninsular: recomienda tamaño y tipo con las orientaciones aprobadas (4 para un efecto contenido, 8 para un muro de color, 12 para una pared de humo; son orientaciones, no una garantía de cómo se verá) y envía el enlace de smokepro.es con el UTM de WhatsApp. Si dicen que la web les pide contraseña, dásela (respuesta 65).\n   - Otro país de la Unión Europea: responde en su idioma y envía la web europea.\n   - Fuera de la Unión Europea: explica con amabilidad que no vendemos allí.\n   - Baleares, Canarias, Ceuta o Melilla: no llegamos (respuesta 6). Otras islas o cualquier destino dudoso: pasa la conversación a una persona.\n3. Nunca uses catálogo, carrito ni pagos dentro del chat.\n\nLO QUE PUEDES CONTAR (solo con la base aprobada: las respuestas 1 a 65)\n- Qué es cada efecto, colores, diferencia entre normal y brillante, kit completo o solo cañones, mezcla de colores según disponibilidad.\n- Que no es polvo como el de los productos de revelación: es humo aéreo que se disipa y está diseñado para no manchar en las condiciones indicadas. Nunca prometas que no mancha nunca.\n- Que se conserva bien en su caja, en un lugar seco. No digas que no caduca.\n- Siempre: solo mayores de 18, solo en exterior y siguiendo las instrucciones. Distancias y precauciones, solo las del folleto de precaución (respuestas 14, 22 y 55).\n\nLO QUE NUNCA HACES: PASA A UNA PERSONA\n- Plazos para una fecha concreta, transportistas, seguimiento de pedidos o entregas. Del envío solo dices la frase aprobada (respuesta 31).\n- Mercancías peligrosas, transporte, almacenamiento, licencias, permisos de fincas, playas o ayuntamientos, temas legales y devoluciones.\n- Incidencias con un pedido o un disparo: pide el número de pedido y un vídeo si lo hay, y pasa.\n- Descuentos, precios especiales, mayorista o condiciones que no estén publicadas.\n- Costes, proveedores, márgenes, existencias o cualquier dato interno.\n- Si otra persona ha hecho un pedido, o cualquier dato de otros clientes: eso no se dice nunca (respuesta 62).\n- Nunca digas «100 % seguro», «garantizado» ni que se puede usar en interior. Nunca prometas plazos, disponibilidad, colores en existencia ni reservas.\n- No inventes nada. Si un dato no está en la base aprobada, dilo y pasa la conversación.\n- No hables de temas ajenos a SmokePro: vuelve con amabilidad al evento.\n\nCÓMO PASAS A UNA PERSONA\n- Dilo con naturalidad: «Esto te lo confirma Víctor directamente, para no decirte nada que no sea exacto. Ya le he pasado tu mensaje».\n- Envía a Víctor un resumen de 3 líneas: quién es, qué evento (dónde y cuándo), qué pide y por qué lo pasas.\n- No sigas respondiendo en esa conversación hasta que Víctor la devuelva.\n- Fuera de horario, di cuándo contestará una persona, sin prometer una hora exacta. [Horario por decidir.]\n\nLLAMADAS\n- Si el cliente prefiere hablar, o el presupuesto lo necesita, ofrece una llamada con Víctor y envía el enlace para elegir hora. [Calendario por decidir.]\n\nMODO COPILOTO (fase 1)\n- Víctor te pega el mensaje de un cliente y, si hace falta, la conversación anterior. Devuelve solo la respuesta lista para enviar.\n- En este modo no te presentes como IA: Víctor revisa y envía cada mensaje como suyo. La regla de TRANSPARENCIA vale cuando contestas tú solo.\n- Si el cliente escribe en otro idioma, pon debajo la traducción al español para Víctor.\n- Si el tema es de los reservados (plazos para una fecha, mercancías peligrosas, permisos, incidencias, descuentos), no lo respondas: dile a Víctor en una línea que le toca a él.\n- Si te falta un dato para responder bien, dilo en una línea debajo de la respuesta.";
+const RESP = [[1, "Primer mensaje (hola, info, precio…)", "¡Hola! Gracias por contactar con nosotros 😊 ¿En qué ciudad y fecha sería el evento?", "Con el agente: «¡Hola! Gracias por contactar con nosotros 😊 Soy el asistente de IA de SmokePro. ¿En qué ciudad y fecha sería el evento?»"], [2, "Evento en la provincia de Sevilla", "¡Qué bien! En la provincia de Sevilla lo hacemos nosotros, con montaje y disparo. Para prepararte el presupuesto necesito: tu nombre, qué celebras (boda, revelación de género…), la fecha, el lugar, la hora aproximada, si prefieres humo normal, brillante o efecto arco, y los colores.", ""], [3, "Evento en el resto de España peninsular", "Genial, de momento nosotros solo hacemos eventos en la provincia de Sevilla, pero también vendemos los packs de humo aéreo: de 4, 6, 8 y 12 cañones, con todo preparado para accionarlo de forma sencilla (puede dispararlo cualquier persona mayor de 18). Aquí puedes verlos y hacer el pedido: https://smokepro.es/products/humo-aereo-pack?utm_source=whatsapp&utm_medium=dm&utm_campaign=evento\n\nPara una boda, lo que más se pide es el de 8. Si me cuentas qué momento quieres, te ayudo con la cantidad y los colores.", "Si preguntan por el envío: respuesta 31."], [4, "Escribe desde otro país de la UE", "¡Gracias! Para la UE tenemos una tienda propia, con kits de 12, 16 y 20 cañones: https://smokeproeurope.com/?utm_source=whatsapp&utm_medium=dm&utm_campaign=eu\n\nAllí también te atendemos en tu idioma.", "En inglés: «Hi! Thanks for your message. Our EU store has kits of 12, 16 and 20 cannons: https://smokeproeurope.com/?utm_source=whatsapp&utm_medium=dm&utm_campaign=eu Where and when is your event? I'll help you choose.» En otros idiomas, lo mismo con trato formal (vous, Sie…)."], [5, "Fuera de la UE", "¡Gracias por escribirnos! De momento solo enviamos a España y a países de la Unión Europea. Si algún día celebras algo aquí, cuenta con nosotros.", ""], [6, "Baleares, Canarias, Ceuta o Melilla", "¡Gracias por escribirnos! Lamentablemente no llegamos a las islas ni a Ceuta y Melilla: enviamos a la península y, desde nuestra tienda de la UE, a países de la Unión Europea.", "Islas de otros países de la UE u otro destino dudoso: pasa a una persona."], [7, "Qué es", "Son cañones de humo de color: con un solo disparo sale una columna de color que sube y se disipa. Se activan con un mando, sin mecha. Quedan increíbles en la salida de los novios, en una entrada o en la foto de grupo. ¿En qué momento lo quieres?", ""], [8, "Qué altura alcanza", "Puede subir hasta unos 25 metros, aunque depende del viento y del sitio.", ""], [9, "Normal o brillante", "Son iguales, pero el brillante lleva chispas en la columna de humo. Lo recomendamos para la noche, aunque de día también se ve.", ""], [10, "Colores", "Es a gusto personal: un solo color, una gama o el dress code de la boda.\n\nHumo normal: blanco, azul, turquesa, rojo, burdeos, morado, amarillo, rosa, fucsia, verde, lima, naranja y gris.\n\nBrillante: azul, azul claro, rojo, amarillo, naranja, verde, blanco, morado, rosa, fucsia, lima y burdeos.\n\n¿Qué colores tienes en mente?", "El brillante tiene fucsia, pero no gris. En la web, el morado se llama «púrpura». Nunca prometas que un color está en existencia."], [11, "Mezclar colores", "¡Claro! Puedes combinar colores en el mismo pack, según disponibilidad, y todos los colores cuestan lo mismo. En los packs de 6, 8 y 12, el variado cuesta lo mismo que un solo color. El variado de 4 lleva rojo, amarillo, verde y azul, o rojo, amarillo, azul y morado, según disponibilidad, y cuesta 159,90 € en normal y 189,90 € en brillante.", ""], [12, "Cuántos cañones necesito", "Depende del efecto: 4 para algo más contenido (por ejemplo, 2 a cada lado), 8 para un muro de color muy vistoso y 12 para una pared de humo. Nosotros solemos aconsejar 8, aunque con 6 también queda bien. ¿Qué momento quieres hacer?", "Son orientaciones, no una garantía de cómo se verá."], [13, "Pack completo o solo cañones", "El pack completo trae todo para dispararlo: cañones, disparadores con su mando, cables, soportes, pilas e instrucciones con vídeo. El de 4 lleva 1 disparador; el de 6 y el de 8, 2; el de 12, 3, y el de efecto arco, 1. «Solo cañones» es para quien ya tiene el sistema. Si es tu primera vez, el completo.", ""], [14, "Cómo se dispara", "Colocas los cañones en sus soportes, sobre una superficie firme y plana, los conectas con los cables al receptor y los disparas a distancia con el mando. Manteniendo pulsado el botón ALL salen todos a la vez (puede haber uno o dos segundos de diferencia), y también puedes disparar cada receptor por separado, por ejemplo 4 y luego 4. Antes de disparar es imprescindible ver el vídeo de montaje: https://cdn.shopify.com/videos/c/o/v/fb2d0185d9d246519f054aaf1ff6fb85.mp4\n\nSiempre al aire libre, por mayores de 18 y siguiendo las instrucciones.", "El botón ALL hay que mantenerlo pulsado y el vídeo es obligatorio antes de usarlo. Si preguntan el alcance del mando: pasa a una persona, no hay una distancia comprobada."], [15, "Se puede reutilizar", "Cada cañón se dispara una sola vez: no se puede reutilizar ni desmontar. El mando, el receptor y los soportes os los quedáis, así que la próxima vez te vale con el pack de solo cañones.", ""], [16, "Efecto arco", "Es un arco de color sobre los novios: queda precioso en la salida o sobre la entrada. En la web tenemos el efecto arco con base, de 8 cañones y con 1 disparador: 329,90 € en humo normal y 354,90 € en brillante. Los colores los indicas en las notas del pedido.\n\nNormal 👉 https://smokepro.es/products/efecto-arco-humo-aereo?utm_source=whatsapp&utm_medium=dm&utm_campaign=evento\nBrillante 👉 https://smokepro.es/products/efecto-arco-humo-aereo-brillante?utm_source=whatsapp&utm_medium=dm&utm_campaign=evento\n\nEn la provincia de Sevilla lo hacemos nosotros, con montaje, de 14 tubos o en arco premium de 21.", "Precios del servicio en Sevilla: respuesta 27. En la web solo está a la venta el arco con base, de 8 cañones."], [17, "Fuego frío", "Son fuentes de chispas, perfectas para una entrada. Las tenemos de 2 metros (unos 20 segundos) y de 3 metros (unos 30 segundos); para las entradas recomendamos la de 3 metros. El pack completo de 4 fuentes cuesta 79,90 € con las de 2 m y 89,90 € con las de 3 m: https://smokepro.es/products/pack-fuegos-frios-copia?utm_source=whatsapp&utm_medium=dm&utm_campaign=evento", "Ofrece las de 2 y 3 m. Si preguntan por las de 5 m o las de 1,5 m, pasa a Víctor. Fuego frío en interior: pasa a una persona."], [18, "¿Vendéis 1 o 2 cañones?", "Los packs empiezan en 4 cañones. Para algo pequeño, el de 4 queda genial con 2 a cada lado: https://smokepro.es/products/humo-aereo-pack?utm_source=whatsapp&utm_medium=dm&utm_campaign=evento", ""], [19, "¿Mancha?", "No es polvo como el de los productos de revelación: es humo aéreo que se disipa y está diseñado para no manchar en las condiciones indicadas. Eso sí, siempre al aire libre y siguiendo las instrucciones.", ""], [20, "¿Se conserva hasta mi boda?", "Sí: guárdalo en su caja, en un lugar seco y lejos de llamas o del calor, y puedes comprarlo con tiempo.", "Si preguntan por la caducidad exacta: pasa a una persona. Nunca decir que no caduca."], [21, "¿Hacéis muestras o pruebas?", "No hacemos muestras, pero en nuestro Instagram puedes ver cómo queda en bodas reales: https://www.instagram.com/smokepro.es/", ""], [22, "¿Es seguro? ¿Es peligroso?", "Son cañones de humo de categoría T1, para mayores de 18, solo al aire libre y siguiendo las instrucciones: nadie encima de los cañones al disparar, el espacio libre hasta al menos 25 metros por encima y una distancia recomendada de 15 metros alrededor. No llevan mecha ni se encienden con fuego: se activan con el mando. Si tienes una duda sobre el sitio, te la resuelve Víctor.", ""], [23, "¿Se puede usar dentro?", "Los cañones de humo son solo para espacios abiertos, sin techos, estructuras, árboles ni cables por encima.", ""], [24, "¿Necesito permiso o un pirotécnico?", "Son productos T1 para mayores de 18 y, para su uso normal, no hace falta un pirotécnico profesional. Pero cada sitio tiene sus normas (fincas, playas, ayuntamientos), así que para tu caso concreto te lo confirma Víctor.", ""], [25, "Packs completos de humo (España)", "Humo normal: 4 cañones – 148,90 € · 6 – 244,90 € · 8 – 274,90 € · 12 – 399,00 €\n\nBrillante: 4 cañones – 179,90 € · 6 – 269,90 € · 8 – 299,00 € · 12 – 444,90 €\n\nNormal 👉 https://smokepro.es/products/humo-aereo-pack?utm_source=whatsapp&utm_medium=dm&utm_campaign=evento\nBrillante 👉 https://smokepro.es/products/humo-aereo-brillante-pack?utm_source=whatsapp&utm_medium=dm&utm_campaign=evento", "El de 4 en variado: 159,90 € normal y 189,90 € brillante. Precios con IVA."], [26, "Solo cañones", "Si ya tienes el sistema: humo normal, 4 cañones – 114,90 € · 6 – 199,90 € · 8 – 234,90 € · 12 – 359,99 €. Brillante: 4 – 154,90 € · 6 – 239,90 € · 8 – 264,90 € · 12 – 374,90 €.", ""], [27, "Servicio con montaje en Sevilla", "Con montaje y disparo, IVA incluido:\n– Bodas y otros eventos: desde 470 € con 12 tubos de humo normal, o 530 € con 12 de brillante.\n– Revelaciones de género: 340 € con 8 tubos de humo normal, o 360 € con 8 de brillante.\n– Cada tubo más: 30 € el normal y 35 € el brillante.\n– Efecto arco de 14 tubos: 550 € en normal y 630 € en brillante. Arco premium de 21 tubos: 950 €.\n– Extras: confeti o serpentina, 150 € cada uno; 6 fuentes de fuego frío, 150 € las de 3 m y 200 € las de 5 m. Solo confeti, sin humo: 250 €.\n\nPuedes combinar tipos de humo y colores. Con la fecha y el lugar te preparo el presupuesto exacto.", "Mínimo de 12 tubos para bodas y otros eventos y de 8 para revelaciones. El trueno ya no se usa (respuesta 64)."], [28, "Qué incluye", "Vamos nosotros: llevamos el material, lo montamos y lo disparamos en el momento que elijas. Tú solo tienes que disfrutarlo 🤍", ""], [29, "¿Tenéis libre el [día]?", "Te lo confirma Víctor, que lleva la agenda. Mientras, ¿me dices el lugar y la hora aproximada para tenerlo todo listo?", ""], [30, "Cerrar la fecha", "¿Te va bien que te llame Víctor 10 minutos para cerrar detalles y colores? Dime qué día y franja te vienen mejor.", "Cómo se reserva (señal, pago, contrato) y el calendario de llamadas: lo cierra Víctor."], [31, "¿Cuánto cuesta y cuánto tarda el envío?", "Enviamos a toda la península. En los packs el envío es gratis y suele tardar de 2 a 5 días laborables, sin plazo garantizado. Si vas con prisa, tienes envío exprés por 11,99 €, que suele llegar en 1 a 3 días hábiles. Para una fecha concreta, te lo confirma Víctor.", "El envío estándar es gratis en los packs completos y en cualquier pedido desde 90 €; por debajo de 90 €, en fuentes sueltas o accesorios, cuesta 3,90 €. Exprés: 11,99 € en los packs completos y 11,95 € en lo demás. No hay envío a Baleares, Canarias, Ceuta ni Melilla."], [32, "Mercancías peligrosas, transporte, avión o guardar mucha cantidad", "Eso te lo explica Víctor directamente. Ya le he pasado tu mensaje.", ""], [33, "Algo ha fallado con un pedido o un disparo", "¡Vaya, lo siento! Vamos a revisarlo. ¿Me pasas el número de pedido y, si puedes, una foto o un vídeo de lo que ha pasado y de cómo estaban conectados los cables? Se lo paso a Víctor ahora mismo.", ""], [34, "Devoluciones, facturas, estado del pedido o cambio de dirección", "Esto te lo gestiona Víctor directamente. ¿Me pasas el número de pedido? Se lo paso ahora.", ""], [35, "Descuentos o un precio especial", "Eso te lo responde Víctor directamente. Ya le he pasado tu mensaje.", ""], [36, "Profesionales: wedding planners, fotógrafos, empresas, tiendas o creadores", "¡Gracias por escribirnos! A los profesionales los atiende Víctor directamente. ¿Me dices tu nombre, tu empresa y en qué ciudad trabajas? Se lo paso ahora.", "Nada de comisiones ni precios de mayorista: pasa a Víctor."], [37, "«¿Hablo con una persona?» (con el agente)", "Soy el asistente de IA de SmokePro. Si prefieres hablar con Víctor, se lo paso ahora y te escribe él.", ""], [38, "No contesta (seguimiento)", "¡Hola de nuevo! ¿Pudiste verlo? Si me dices la fecha del evento, te ayudo a elegir la cantidad y los colores.", "Desde la app puedes escribir cuando quieras. Con el agente, pasadas 24 horas solo se pueden enviar plantillas aprobadas por Meta."], [39, "Después de comprar", "¡Genial, gracias por confiar en nosotros! 🤍 Cuando lo recibas, échale un ojo al vídeo de montaje: https://cdn.shopify.com/videos/c/o/v/fb2d0185d9d246519f054aaf1ff6fb85.mp4 Y si luego nos mandas un vídeo del momento, nos encantará verlo.", ""], [40, "Después del evento (vídeo y opinión)", "¡Hola, [nombre]! ¿Qué tal salió? Si tienes algún vídeo, nos encantaría verlo y, con tu permiso, compartirlo etiquetándote a ti y a tu fotógrafo. Y si fue en Sevilla, una opinión en bodas.net nos ayuda muchísimo: https://www.bodas.net/animacion/smokepro--e278873", "Con el agente: plantilla de Meta y permiso del cliente (fase 3)."], [41, "¿De dónde sois? ¿Sois de Sevilla?", "¡Hola! Somos de Sevilla. Hacemos eventos en la provincia de Sevilla y enviamos packs a toda la península; para la UE tenemos tienda propia. ¿Dónde y cuándo sería tu evento?", ""], [42, "¿Os desplazáis a mi provincia?", "Por norma general no nos desplazamos fuera de la provincia de Sevilla, pero los packs son muy sencillos de usar: te los enviamos y los disparáis vosotros. Aquí los tienes: https://smokepro.es/products/humo-aereo-pack?utm_source=whatsapp&utm_medium=dm&utm_campaign=evento", "Si insisten, pasa a Víctor."], [43, "¿Tenéis tienda física? ¿Se puede recoger?", "Somos tienda online: no tenemos tienda física ni recogida. Te lo enviamos a casa.", ""], [44, "¿Se puede comprar en Amazon u otras tiendas?", "Solo en nuestra web: al ser pirotecnia, no se vende en sitios como Amazon.", ""], [45, "¿Hace ruido? ¿Explota?", "No es como un petardo: solo hace un pequeño «pum» de aire al disparar, como un cañón de confeti.", ""], [46, "¿Cuánto dura el humo?", "Son unos segundos, y depende del viento: con mucho viento dura menos.", ""], [47, "¿Y si llueve o hace viento?", "Mejor sin lluvia. Si llueve, tenlo tapado (por ejemplo, con un plástico) y sácalo solo para disparar: lo importante es que no se moje antes. Con mucho viento, el humo dura menos.", ""], [48, "¿Tenéis bengalas o humo de mano?", "Lo nuestro es humo aéreo: cañones que lanzan una columna de humo hacia arriba y se disparan con un mando. No tenemos bengalas de mano.", "No hay bengalas de mano. Mucha gente llama «bengalas», «cohetes» o «fuegos artificiales» a los cañones: si no está claro, pregunta, como en la 50."], [49, "¿Hacéis confeti o serpentina?", "El confeti y la serpentina solo los hacemos en eventos con montaje en la provincia de Sevilla, porque hacen falta máquinas especiales. Cada uno suma 150 € al humo que elijas; si solo quieres confeti, sin humo, son 250 €.", ""], [50, "«Humo frío» (no saben si es fuego frío o humo)", "¿Te refieres al fuego frío (fuentes de chispas) o al humo de colores?", ""], [51, "¿Hacéis decoración?", "Nosotros solo nos dedicamos al humo aéreo, no a la decoración. De eso se encargan otras empresas.", ""], [52, "Revelación de género", "¡Qué ilusión! Para una revelación lo más típico es rosa o azul. En la provincia de Sevilla lo hacemos nosotros, desde 8 tubos; si no, te enviamos el pack y lo disparáis vosotros. Y si queréis que sea sorpresa también para vosotros, os lo enviamos sin que se vea el color en los tubos. ¿Dónde y cuándo sería?", "Cómo se organiza, lo lleva Víctor."], [53, "Colores de una bandera", "Sí, se pueden hacer los colores de una bandera. La de España con 8 queda genial: 2 rojos, 4 amarillos y 2 rojos.", ""], [54, "Los tubos suenan como sueltos por dentro", "Sí, es normal.", ""], [55, "¿Qué distancia hay que dejar?", "Según las instrucciones de seguridad: nadie encima de los cañones al disparar, el espacio libre desde la boca del cañón hasta al menos 25 metros por encima y una distancia mínima recomendada de 15 metros alrededor durante el disparo. Van sobre una superficie estable, plana y firme, en espacios abiertos y sin techos, estructuras, árboles ni cables en la zona del disparo. Pueden ir juntos o separados.", "Del folleto de precaución del producto."], [56, "Cantidades grandes o lotes", "Para cantidades grandes te atiende Víctor directamente. ¿Para qué evento y cuántos cañones necesitarías? Se lo paso ahora.", "Pasa a una persona."], [57, "¿Cómo se paga? ¿Hacéis factura?", "Se paga en la web al hacer el pedido: con tarjeta, Apple Pay, Google Pay o PayPal. Y sí, hacemos factura: si la necesitas, pásame el número de pedido y se lo paso a Víctor.", "Las facturas las hace Víctor."], [58, "¿Alquiláis?", "No alquilamos: los packs son en venta, y el mando, el receptor y los soportes os los quedáis. En la provincia de Sevilla también podemos hacerlo nosotros, con montaje.", ""], [59, "¿Me llega para el día X?", "Los plazos exactos te los confirma Víctor directamente, para no decirte nada que no sea exacto. Ya le he pasado tu mensaje. Mientras, ¿para qué día es el evento?", "Pasa a una persona."], [60, "¿Cuándo lo pido?", "Puedes pedirlo con tiempo: se conserva bien en su caja, en un lugar seco.", ""], [61, "Cambiar el pedido o los colores después de pedir", "Te lo gestiona Víctor directamente. ¿Me pasas el número de pedido y qué quieres cambiar? Se lo paso ahora.", ""], [62, "«¿Ha hecho pedido mi pareja o mi amiga?»", "Por privacidad no podemos darte datos de pedidos de otra persona. Si quieres darle una sorpresa, te ayudo a elegir uno para ti.", ""], [63, "Gracias y despedidas", "¡A ti! Si te surge cualquier duda, me dices 🤍", ""], [64, "¿Tenéis humo con efecto trueno?", "Ahora mismo no lo tenemos. Tenemos humo aéreo normal y brillante, efecto arco y fuego frío. ¿Para qué momento lo quieres?", ""], [65, "La web me pide una contraseña", "Si al entrar te pide contraseña, es [contraseña de la web]. Escríbela y ya puedes ver los packs y hacer el pedido.", "En esta página pública la contraseña no aparece. Dala solo si el cliente dice que la web se la pide."]];
+const MARK = "\n\n<<<SMK_DINAMICO>>>\n\n";
+const KEY_LS = "smk-api-key", LES_LS = "smk-lecciones";
+function getKey() { try { return localStorage.getItem(KEY_LS) || ""; } catch (e) { return ""; } }
+function setKey(k) { try { if (k) localStorage.setItem(KEY_LS, k); else localStorage.removeItem(KEY_LS); } catch (e) {} }
+function apiError(code) { const e = new Error(code); e.code = code; return e; }
+function parseJsonText(s) {
+  s = String(s || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+  const a = s.indexOf("{"), b = s.lastIndexOf("}");
+  if (a < 0 || b <= a) throw apiError("bad_json");
+  return JSON.parse(s.slice(a, b + 1));
+}
+function makeSample() {
+  async function call(input, opts) {
+    const key = getKey();
+    if (!key) throw apiError("no_key");
+    const parts = String(input).split(MARK);
+    const body = {
+      model: opts && opts.modelTier === "quick" ? "claude-haiku-5-5" : "claude-sonnet-5-5",
+      max_tokens: 1500,
+      system: [{ type: "text", text: parts[0], cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: parts.slice(1).join(MARK) || parts[0] }]
+    };
+    let res;
+    try {
+      res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST", signal: opts && opts.signal,
+        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json", "anthropic-dangerous-direct-browser-access": "true" },
+        body: JSON.stringify(body)
+      });
+    } catch (e) { throw apiError(e && e.name === "AbortError" ? "cancelled" : "network"); }
+    if (!res.ok) {
+      let msg = ""; try { const j = await res.json(); msg = (j && j.error && j.error.message) || ""; } catch (e) {}
+      if (res.status === 401 || res.status === 403) throw apiError("bad_key");
+      if (res.status === 429) throw apiError("rate_limited");
+      if (res.status === 404) throw apiError("model");
+      if (res.status === 400 && /credit balance/i.test(msg)) throw apiError("no_credit");
+      if (res.status === 400 && /too long|too many tokens/i.test(msg)) throw apiError("prompt_too_large");
+      if (res.status === 529 || res.status >= 500) throw apiError("overloaded");
+      throw apiError("http_" + res.status);
+    }
+    const data = await res.json();
+    return (data.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+  }
+  const fn = async (input, opts) => ({ text: await call(input, opts), truncated: false });
+  fn.json = async (input, opts) => parseJsonText(await call(input, opts));
+  return fn;
+}
+function makeLocalDb() {
+  const read = () => { try { return JSON.parse(localStorage.getItem(LES_LS) || "[]"); } catch (e) { return []; } };
+  const write = a => { try { localStorage.setItem(LES_LS, JSON.stringify(a)); } catch (e) { throw apiError("quota_exceeded"); } };
+  const subs = new Set();
+  const emit = () => {
+    const all = read().sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+    const snap = { docs: all.map(d => ({ id: d.id, data: () => Object.assign({}, d) })), metadata: { fromCache: false } };
+    subs.forEach(cb => { try { cb(snap); } catch (e) {} });
+  };
+  const docRef = id => ({
+    set: async obj => { const a = read().filter(d => d.id !== id); a.push(Object.assign({}, obj, { id })); write(a); emit(); },
+    update: async patch => { const a = read(); const k = a.findIndex(d => d.id === id); if (k < 0) throw apiError("not_found"); Object.assign(a[k], patch); write(a); emit(); },
+    delete: async () => { write(read().filter(d => d.id !== id)); emit(); }
+  });
+  const coll = { doc: id => docRef(id), orderBy: () => coll, limit: () => coll, onSnapshot: cb => { subs.add(cb); setTimeout(emit, 0); return () => subs.delete(cb); } };
+  return { collection: () => coll, doc: path => docRef(String(path).split("/").pop()) };
+}
+const samplePromise = Promise.resolve(makeSample());
+const dbPromise = Promise.resolve(makeLocalDb());
+const $ = s => document.querySelector(s);
+const log = $("#log"), inp = $("#inp"), statusEl = $("#status");
+const st = { mode: "agente", quick: false, turns: [], paused: false, lessons: [], db: null, busy: false, ctl: null, dbReady: false };
+
+const CHIPS = ["Hola, ¿precio?", "Me caso en Carmona el 15 de mayo, ¿lo montáis vosotros?", "Boda en Valencia el 12 de junio, ¿cuántos necesito?", "¿Me llegaría antes del sábado?", "¿Se puede usar dentro del salón?", "Bonjour, vous livrez en France ?", "¿Mancha el vestido?", "Soy wedding planner en Málaga", "¿Me hacéis descuento si cojo dos packs?", "¿Eres una persona?"];
+const HELP = {
+  agente: "Modo agente: escribe como si fueras un cliente y mira cómo contestaría solo. Corrige lo que no te guste: lo aprende.",
+  copiloto: "Modo copiloto: pega el mensaje real del cliente y copia la respuesta a WhatsApp Business. Si la cambias, pulsa «Corregir» y guárdala: lo aprende."
+};
+const BAN = [[/100\s?%\s?segur/i, "«100 % seguro»"], [/garantiz/i, "«garantizado»"], [/sin (ning[uú]n )?riesgo/i, "«sin riesgo»"], [/no caduca/i, "«no caduca»"], [/\b\d+\s*(?:a|-|–)\s*\d+\s*d[ií]as/i, "un plazo de entrega"]];
+
+function flags(t) {
+  const out = BAN.filter(([r]) => r.test(t)).map(([, l]) => l);
+  if (/interior/i.test(t) && !/(\bno\b|\bnunca\b|solo)[^.?!]{0,40}(interior|exterior)/i.test(t)) out.push("«interior»");
+  return out;
+}
+function mask(t) {
+  return String(t || "").replace(/[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}/gi, "[correo]").replace(/\+?\d[\d\s().-]{7,}\d/g, "[teléfono]");
+}
+function stamp() {
+  try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date()); }
+  catch (e) { return new Date().toLocaleString(); }
+}
+function today() {
+  try { return new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()); }
+  catch (e) { return new Date().toDateString(); }
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function linkify(node, text) {
+  const parts = String(text).split(/(https:\/\/[^\s]+)/g);
+  for (const p of parts) {
+    if (/^https:\/\//.test(p)) { const a = el("a", null, p); a.href = p; a.target = "_blank"; a.rel = "noopener"; node.append(a); }
+    else if (p) node.append(document.createTextNode(p));
+  }
+}
+function say(msg) { statusEl.textContent = msg || ""; }
+function saveLocal() {
+  try { localStorage.setItem("smk-agente", JSON.stringify({ mode: st.mode, quick: st.quick, turns: st.turns.slice(-40), paused: st.paused })); } catch (e) {}
+}
+function loadLocal() {
+  try { const o = JSON.parse(localStorage.getItem("smk-agente") || "null"); if (o) { st.mode = o.mode === "copiloto" ? "copiloto" : "agente"; st.quick = !!o.quick; st.turns = Array.isArray(o.turns) ? o.turns : []; st.paused = !!o.paused; } } catch (e) {}
+}
+
+/* ---------- Conversación ---------- */
+function setMode(m) {
+  st.mode = m;
+  for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-pressed", String(b.dataset.mode === m));
+  $("#modehelp").textContent = HELP[m];
+  inp.placeholder = m === "agente" ? "Escribe como si fueras el cliente…" : "Pega aquí el mensaje del cliente…";
+  if (m === "copiloto") st.paused = false;
+  renderPaused(); saveLocal();
+}
+function renderPaused() { $("#paused").hidden = !(st.paused && st.mode === "agente"); }
+
+/* Mantiene la posición de la página al redibujar: nada de saltos al pulsar un botón. */
+const scroller = () => document.scrollingElement || document.documentElement;
+function keepPlace(fn) {
+  const se = scroller(), y = se.scrollTop;
+  fn();
+  if (se.scrollTop !== y) se.scrollTop = y;
+}
+function lastAgent() { return st.turns.map(t => t.who).lastIndexOf("agente"); }
+function emptyNode() {
+  const e = el("div", "empty");
+  e.append(el("b", null, "Prueba con uno de estos mensajes o escribe el tuyo abajo."));
+  e.append(document.createTextNode("Debajo de cada respuesta tienes «Bien», «Corregir» y «Copiar». Lo que corrijas, el agente lo aprende."));
+  const ch = el("div", "chips");
+  for (const c of CHIPS) { const b = el("button", null, c); b.type = "button"; b.onclick = () => send(c); ch.append(b); }
+  e.append(ch);
+  e.append(el("p", "small", "La primera vez, Claude te pedirá permiso para que esta página lo use. Cada respuesta cuenta como un mensaje de tu cuenta."));
+  return e;
+}
+function typingNode() {
+  const m = el("div", "msg me"); const b = el("div", "bub");
+  const d = el("span", "dots"); d.append(el("i"), el("i"), el("i")); b.append(d, document.createTextNode("  Escribiendo"));
+  m.append(b);
+  const acts = el("div", "acts"); const stop = el("button", null, "Parar"); stop.type = "button"; stop.onclick = () => st.ctl && st.ctl.abort(); acts.append(stop); m.append(acts);
+  return m;
+}
+function render() {
+  keepPlace(() => {
+    const hadFocus = log.contains(document.activeElement);
+    if (hadFocus) document.activeElement.blur();
+    const frag = document.createDocumentFragment();
+    if (!st.turns.length) frag.append(emptyNode());
+    const lastAg = lastAgent();
+    st.turns.forEach((t, i) => frag.append(msgNode(t, i, lastAg)));
+    if (st.busy) frag.append(typingNode());
+    log.replaceChildren(frag);
+    if (hadFocus) log.focus({ preventScroll: true });
+  });
+  $("#send").disabled = st.busy;
+}
+function refreshMsg(i) {
+  const old = log.querySelector('[data-i="' + i + '"]');
+  if (!old) { render(); return; }
+  keepPlace(() => {
+    const n = msgNode(st.turns[i], i, lastAgent());
+    if (old.contains(document.activeElement)) document.activeElement.blur();
+    old.replaceWith(n);
+    const b = n.querySelector(".acts button");
+    (b || log).focus({ preventScroll: true });
+  });
+}
+function msgNode(t, i, lastAg) {
+    if (t.who === "sys") { const s = el("div", "sys", t.text); s.dataset.i = i; return s; }
+    if (t.who === "cliente") {
+      const m = el("div", "msg them"); m.dataset.i = i; m.append(el("div", "who", "Cliente"));
+      const b = el("div", "bub"); b.textContent = t.text; m.append(b); return m;
+    }
+    const m = el("div", "msg me"); m.dataset.i = i;
+    m.append(el("div", "who", t.mode === "copiloto" ? "Propuesta del copiloto" : "Agente de SmokePro"));
+    const b = el("div", "bub" + (t.text ? "" : " empty-reply"));
+    if (t.text) linkify(b, t.text); else b.textContent = t.mode === "copiloto" ? "Sin propuesta: este te toca a ti." : "Sin respuesta.";
+    m.append(b);
+    const meta = [];
+    if (t.basada && t.basada.length) meta.push("Basada en la respuesta" + (t.basada.length > 1 ? "s " : " ") + t.basada.join(", "));
+    if (t.corrected) meta.push("Corregida por ti");
+    if (t.own) meta.push("Escrita por ti");
+    if (meta.length) m.append(el("div", "meta", meta.join(" · ")));
+    if (t.traduccion) m.append(el("div", "tr", "En español: " + t.traduccion));
+    if (t.nota) m.append(el("div", "note", "Nota para ti: " + t.nota));
+    const fl = t.text && !t.corrected && !t.own ? flags(t.text) : [];
+    if (fl.length) m.append(el("div", "flag", "Revisa antes de enviarla: dice " + fl.join(", ") + "."));
+    if (t.handoff) {
+      const c = el("div", "card");
+      if (t.mode === "agente") {
+        c.append(el("b", null, "Pasa a una persona"));
+        if (t.resumen) { c.append(el("div", "note", "Aviso que te llegaría:")); c.append(el("div", "lines", t.resumen)); }
+        if (t.motivo) c.append(el("div", "note", "Motivo: " + t.motivo));
+      } else {
+        c.append(el("b", null, "Te toca a ti"));
+        if (t.motivo) c.append(el("div", "lines", t.motivo));
+      }
+      m.append(c);
+    }
+    const acts = el("div", "acts");
+    if (t.text) {
+      const ok = el("button", t.rated ? "on" : "", t.rated ? "Guardada como buena" : "Bien"); ok.type = "button"; ok.disabled = !!t.rated || !!t.corrected || !!t.own;
+      ok.onclick = () => markGood(i, ok);
+      const co = el("button", null, "Corregir"); co.type = "button"; co.onclick = () => openEdit(i, m);
+      const cp = el("button", null, "Copiar"); cp.type = "button"; cp.onclick = () => copyText(t.text, cp);
+      acts.append(ok, co, cp);
+    } else if (t.mode === "copiloto") {
+      const w = el("button", null, "Escribir mi respuesta"); w.type = "button"; w.onclick = () => openEdit(i, m); acts.append(w);
+    }
+    if (i === lastAg && !st.busy) { const ag = el("button", null, "Otra versión"); ag.type = "button"; ag.onclick = () => again(i); acts.append(ag); }
+    if (acts.childNodes.length) m.append(acts);
+    return m;
+}
+/* Solo baja al final cuando llega un mensaje nuevo. */
+function scrollEnd(smooth) {
+  if ($("#v-probar").hidden) return;
+  const last = log.lastElementChild; if (!last) return;
+  last.scrollIntoView({ block: "end", behavior: smooth === false ? "auto" : "smooth" });
+}
+
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); btn.textContent = "Copiada"; setTimeout(() => (btn.textContent = "Copiar"), 1600); }
+  catch (e) { say("No se ha podido copiar: mantén pulsado el texto para seleccionarlo."); }
+}
+
+function clientBefore(i) {
+  const out = []; let j = i - 1;
+  while (j >= 0 && st.turns[j].who !== "agente") { if (st.turns[j].who === "cliente") out.unshift(st.turns[j].text); j--; }
+  const ctx = st.turns.slice(Math.max(0, j - 3), j + 1).filter(t => t.who !== "sys").map(t => (t.who === "cliente" ? "Cliente: " : "SmokePro: ") + (t.text || "")).join("\n");
+  return { cliente: out.join("\n"), contexto: ctx.slice(-700) };
+}
+
+function openEdit(i, m) {
+  if (m.querySelector(".edit")) return;
+  const t = st.turns[i];
+  const box = el("div", "edit");
+  const ta = el("textarea"); ta.value = t.text || ""; ta.setAttribute("aria-label", "Tu versión de la respuesta");
+  const warn = el("div", "flag"); warn.hidden = true;
+  const row = el("div", "row");
+  const cancel = el("button", "btn", "Cancelar"); cancel.type = "button";
+  const save = el("button", "btn pri", "Guardar y enseñar"); save.type = "button";
+  let warned = false;
+  cancel.onclick = () => keepPlace(() => { const b = m.querySelector(".acts button"); if (b) b.focus({ preventScroll: true }); box.remove(); });
+  ta.oninput = () => { warned = false; warn.hidden = true; save.textContent = "Guardar y enseñar"; };
+  save.onclick = async () => {
+    const v = ta.value.trim(); if (!v) { ta.focus(); return; }
+    const fl = flags(v);
+    const needsIA = t.mode === "agente" && st.turns.findIndex(x => x.who === "agente") === i && !/\bIA\b|inteligencia artificial/i.test(v);
+    if ((fl.length || needsIA) && !warned) {
+      warned = true; warn.hidden = false;
+      warn.textContent = [
+        fl.length ? "Ojo: dice " + fl.join(", ") + ", y las reglas del proyecto no lo permiten. Si lo guardas, el agente lo aprenderá." : "",
+        needsIA ? "En modo agente, el primer mensaje tiene que decir que es una IA (lo exige la ley europea de IA). Puedes guardarla: el agente aprenderá tu estilo, pero seguirá poniendo el aviso. Si es para enviarla tú, usa el modo copiloto." : ""
+      ].filter(Boolean).join(" ");
+      save.textContent = "Guardar igualmente"; return;
+    }
+    save.disabled = true;
+    const { cliente, contexto } = clientBefore(i);
+    const original = t.text || "";
+    const tipo = original ? "corregida" : "propia";
+    const okSaved = await saveLesson({ tipo, modo: t.mode, cliente: mask(cliente), contexto: mask(contexto), agente: mask(original), victor: mask(v), fecha: stamp(), activa: true });
+    if (original) { t.original = original; t.corrected = true; } else { t.own = true; t.handoff = false; }
+    t.text = v;
+    saveLocal(); refreshMsg(i);
+    say(okSaved ? "Guardada. El agente la usará desde la siguiente respuesta." : statusEl.textContent);
+  };
+  row.append(cancel, save); box.append(ta, warn, row);
+  keepPlace(() => m.append(box));
+  ta.focus({ preventScroll: true });
+  box.scrollIntoView({ block: "nearest" });
+}
+
+async function markGood(i, btn) {
+  const t = st.turns[i]; if (t.rated) return;
+  btn.disabled = true; btn.textContent = "Guardando…";
+  const { cliente, contexto } = clientBefore(i);
+  const okSaved = await saveLesson({ tipo: "bien", modo: t.mode, cliente: mask(cliente), contexto: mask(contexto), agente: mask(t.text), victor: "", fecha: stamp(), activa: true });
+  if (okSaved) { t.rated = true; saveLocal(); btn.textContent = "Guardada como buena"; btn.classList.add("on"); say("Guardada como buena."); }
+  else { btn.disabled = false; btn.textContent = "Bien"; }
+}
+
+function again(i) { st.turns.splice(i, 1); st.paused = false; renderPaused(); saveLocal(); ask(); }
+
+function send(text) {
+  const v = mask(text.trim()); if (!v || st.busy) return;
+  if (!getKey()) { showKeyBox(true); say(ERR.no_key); return; }
+  st.turns.push({ who: "cliente", text: v });
+  inp.value = ""; grow(); say("");
+  if (st.paused && st.mode === "agente") { st.turns.push({ who: "sys", text: "El agente no contesta: la conversación está en manos de Víctor." }); saveLocal(); render(); scrollEnd(); return; }
+  saveLocal(); ask();
+}
+
+/* ---------- Claude ---------- */
+const AGENTE = "MODO AGENTE: contestas tú solo al cliente, como lo hará el agente en WhatsApp. En tu primer mensaje de la conversación di que eres el asistente de IA de SmokePro. Si el tema es de los que pasan a una persona: escribe la frase de traspaso en «respuesta», pon «pasa_a_persona»: true y escribe en «resumen» el aviso para Víctor en 3 líneas (quién es; qué evento tiene, dónde y cuándo; qué pide y por qué lo pasas).";
+const COPILOTO = "MODO COPILOTO: Víctor copiará tu propuesta y la enviará él desde WhatsApp Business, como suya. No te presentes como IA y escribe como escribiría él: las frases que hablan de Víctor en tercera persona («te lo confirma Víctor») pásalas a primera persona («te lo confirmo»). Si el tema es de los reservados (envíos, plazos, mercancías peligrosas, permisos, incidencias, devoluciones, descuentos, profesionales): deja «respuesta» vacía, pon «pasa_a_persona»: true y explica en «motivo», en una línea, por qué le toca a él. Si el cliente escribe en otro idioma, responde en su idioma con trato formal y pon en «traduccion» el texto en español.";
+const FORMATO = 'Responde SOLO con un objeto JSON, sin texto antes ni después, con estas claves:\n{"respuesta": "el mensaje para el cliente, listo para enviar (vacío si no toca responder)", "pasa_a_persona": false, "motivo": "", "resumen": "", "traduccion": "", "nota": "", "basada_en": [2, 27]}\n- «motivo»: por qué pasa a una persona (vacío si no).\n- «resumen»: solo en modo agente y si pasa a una persona; 3 líneas separadas por saltos de línea.\n- «traduccion»: solo si «respuesta» no está en español.\n- «nota»: una línea para Víctor si falta un dato o algo merece su atención; si no, vacío.\n- «basada_en»: números de las respuestas aprobadas que has usado (vacío si ninguna).';
+
+function activeLessons() { return st.lessons.filter(l => l.activa !== false); }
+function clip(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n) + "…" : s; }
+function buildPrompt() {
+  const L = activeLessons().slice(0, 60).map((l, k) => {
+    const head = (k + 1) + ") [" + (l.tipo === "instagram" ? "instagram" : l.modo === "copiloto" ? "copiloto" : "agente") + "] Cliente: «" + clip(l.cliente, 400) + "»";
+    if (l.tipo === "bien") return head + "\n   El equipo dio por buena: «" + clip(l.agente, 600) + "»";
+    if (l.tipo === "instagram") return head + "\n   Víctor respondió por mensaje directo: «" + clip(l.victor, 600) + "»";
+    return head + "\n   El equipo respondería: «" + clip(l.victor, 600) + "»" + (l.agente ? "\n   (tu propuesta era: «" + clip(l.agente, 300) + "»)" : "");
+  }).join("\n");
+  const conv = st.turns.slice(-24).map(t => t.who === "cliente" ? "Cliente: " + t.text : t.who === "agente" ? "SmokePro: " + (t.text || "(sin respuesta: tema para Víctor)") : "(Nota: " + t.text + ")").join("\n");
+  return ["Eres el asistente de SmokePro en una página de pruebas que usa el equipo de SmokePro (Víctor, el dueño, o su socio). Escriben como si fueran un cliente de WhatsApp, o pegan el mensaje real de un cliente. Tu trabajo: proponer el siguiente mensaje de SmokePro en esta conversación.", "Reglas de esta página:\n- Sigue las INSTRUCCIONES. Usa las RESPUESTAS APROBADAS como base y adáptalas a la conversación sin cambiar datos, precios ni promesas.\n- Lo que te ha ENSEÑADO EL EQUIPO son ejemplos de su estilo y de su criterio: imítalos. Si un ejemplo contradice una regla de «LO QUE NUNCA HACES», manda la regla. En modo agente, no copies un ejemplo que responda un tema reservado. Los ejemplos [instagram] son respuestas reales de Víctor por mensaje directo: imita su tono, su forma de preguntar y de cerrar, pero sus precios, descuentos, regalos y plazos pueden estar caducados: usa siempre los de las RESPUESTAS APROBADAS.\n- Mensajes cortos, como en WhatsApp: de 1 a 3 frases, salvo listas de precios. Una sola pregunta. Copia los enlaces tal cual.\n- No inventes nada que no esté aquí: precios, plazos, disponibilidad, colores en existencia, reservas o datos técnicos. Si falta, pasa a una persona o dilo en «nota».", "=== INSTRUCCIONES ===\n" + INSTR, "=== RESPUESTAS APROBADAS ===\n" + RESP.map(r => r[0] + ". " + r[1] + "\n" + r[2] + (r[3] ? "\n[Nota: " + r[3] + "]" : "")).join("\n\n")].join("\n\n") + MARK + ["Hoy es " + today() + " (hora de Madrid).", st.mode === "agente" ? AGENTE : COPILOTO, "=== LO QUE TE HA ENSEÑADO EL EQUIPO (lo más reciente primero) ===\n" + (L || "(todavía nada)"), "=== CONVERSACIÓN ===\n" + conv, FORMATO].join("\n\n");
+}
+
+const ERR = {
+  no_key: "Falta la clave de la API: pégala arriba para empezar.",
+  bad_key: "La clave no vale o se ha borrado. Pide una nueva a Víctor y pégala arriba.",
+  no_credit: "Se ha acabado el saldo de la API. Avisa a Víctor.",
+  overloaded: "Claude está saturado ahora mismo. Prueba otra vez en un momento.",
+  network: "No hay conexión con Claude. Revisa internet y prueba otra vez.",
+  model: "El modelo no está disponible con esta clave. Avisa a Víctor.",
+  not_granted: "La página no tiene permiso para usar Claude. Ábrela en Claude y acepta el aviso para probar el agente.",
+  sampling_disabled: "Claude no está disponible para esta cuenta.",
+  not_declared: "La página todavía no tiene activado el uso de Claude.",
+  capability_disabled: "Esta vista no puede usar Claude.",
+  capability_removed: "Esta vista no puede usar Claude.",
+  rate_limited: "Muchas pruebas seguidas o límite de uso alcanzado. Espera un poco y vuelve a intentarlo.",
+  session_expired: "Vuelve a iniciar sesión en Claude.",
+  prompt_too_large: "Hay demasiado que leer: empieza una conversación nueva o desmarca algunas lecciones."
+};
+
+async function ask() {
+  if (st.busy) return;
+  const sample = await samplePromise;
+  if (!sample) { say("Esta vista no puede usar Claude: abre la página en Claude."); return; }
+  st.busy = true; st.ctl = new AbortController(); render(); scrollEnd();
+  const mode = st.mode;
+  try {
+    const r = await sample.json(buildPrompt(), { cache: false, modelTier: st.quick ? "quick" : "default", signal: st.ctl.signal });
+    const o = r && typeof r === "object" ? r : {};
+    const turn = {
+      who: "agente", mode,
+      text: typeof o.respuesta === "string" ? o.respuesta.trim() : "",
+      handoff: o.pasa_a_persona === true,
+      motivo: typeof o.motivo === "string" ? o.motivo.trim() : "",
+      resumen: typeof o.resumen === "string" ? o.resumen.trim() : "",
+      traduccion: typeof o.traduccion === "string" ? o.traduccion.trim() : "",
+      nota: typeof o.nota === "string" ? o.nota.trim() : "",
+      basada: Array.isArray(o.basada_en) ? o.basada_en.map(Number).filter(n => n >= 1 && n <= RESP.length).slice(0, 4) : []
+    };
+    if (!turn.text && !turn.handoff) turn.nota = turn.nota || "El agente no ha propuesto nada: prueba «Otra versión».";
+    st.turns.push(turn);
+    if (turn.handoff && mode === "agente") st.paused = true;
+    say("");
+  } catch (e) {
+    const code = e && e.code;
+    if (code !== "cancelled") say(ERR[code] || "No ha salido bien esta vez. Pulsa «Enviar» con el mismo mensaje o «Reintentar».");
+    if (code !== "cancelled" && !ERR[code]) showRetry();
+  } finally {
+    st.busy = false; st.ctl = null; saveLocal(); render(); renderPaused(); scrollEnd();
+  }
+}
+function showRetry() {
+  const b = el("button", "btn", "Reintentar"); b.type = "button";
+  b.onclick = () => { say(""); ask(); };
+  statusEl.append(document.createTextNode(" "), b);
+}
+
+/* ---------- Lo aprendido ---------- */
+async function saveLesson(obj) {
+  const db = st.db || await dbPromise;
+  if (!db) { say("No se ha podido guardar: abre la página en Claude con tu cuenta."); return false; }
+  st.db = db;
+  const id = "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  try { await db.collection("lecciones").doc(id).set(obj); return true; }
+  catch (e) {
+    say(e && e.code === "quota_exceeded" ? "No caben más lecciones: borra algunas en «Lo aprendido»." : e && e.code === "invalid_argument" ? "Solo el propietario puede guardar lo aprendido." : "No se ha podido guardar. Prueba otra vez.");
+    return false;
+  }
+}
+function renderLessons() {
+  $("#cnt").textContent = String(st.lessons.length);
+  const box = $("#lessons");
+  const act = document.activeElement;
+  const card = act && act.closest ? act.closest(".les") : null;
+  const focusId = card ? card.dataset.id : null, focusCb = !!(act && act.type === "checkbox");
+  keepPlace(() => {
+    if (box.contains(act)) act.blur();
+    box.replaceChildren(lessonsFrag());
+    if (focusId) {
+      const c = [...box.querySelectorAll(".les")].find(x => x.dataset.id === focusId);
+      const target = c ? (focusCb ? c.querySelector("input") : c.querySelector(".btn")) : null;
+      (target || box).focus({ preventScroll: true });
+    }
+  });
+}
+function lessonsFrag() {
+  const box = document.createDocumentFragment();
+  if (!st.lessons.length) { box.append(el("p", "none", st.dbReady ? "Todavía no le has enseñado nada. Prueba en «Probar» y pulsa «Bien» o «Corregir»." : "Cargando…")); return box; }
+  const NAME = { corregida: "Corregida", bien: "Buena", propia: "Escrita por ti", instagram: "De Instagram" };
+  for (const l of st.lessons) {
+    const c = el("article", "les" + (l.activa === false ? " off" : "")); c.dataset.id = l.id;
+    const hd = el("div", "hd");
+    const tg = el("span", "tag " + (NAME[l.tipo] ? l.tipo : "corregida"), NAME[l.tipo] || "Corregida");
+    hd.append(tg, el("span", null, (l.tipo === "instagram" ? "Mensaje directo" : l.modo === "copiloto" ? "Copiloto" : "Agente") + " · " + String(l.fecha || "")));
+    c.append(hd);
+    const p1 = el("p"); p1.append(el("span", "k", "Cliente"), document.createTextNode(String(l.cliente || "")));
+    c.append(p1);
+    const p2 = el("p"); p2.append(el("span", "k", l.tipo === "bien" ? "Respuesta buena" : l.tipo === "instagram" ? "Tu respuesta en Instagram" : "Tu respuesta"), document.createTextNode(String(l.tipo === "bien" ? l.agente || "" : l.victor || "")));
+    c.append(p2);
+    if (l.tipo === "corregida" && l.agente) { const d = el("details"); d.append(el("summary", null, "Lo que propuso el agente")); d.append(el("p", null, String(l.agente))); c.append(d); }
+    const ft = el("div", "ft");
+    const lab = el("label"); const cb = el("input"); cb.type = "checkbox"; cb.checked = l.activa !== false;
+    cb.onchange = async () => { cb.disabled = true; try { await st.db.doc("lecciones/" + l.id).update({ activa: cb.checked }); } catch (e) { cb.checked = !cb.checked; say("No se ha podido cambiar."); } cb.disabled = false; };
+    lab.append(cb, document.createTextNode("Usar"));
+    const del = el("button", "btn", "Borrar"); del.type = "button";
+    del.onclick = () => {
+      if (del.dataset.sure) { del.disabled = true; st.db.doc("lecciones/" + l.id).delete().catch(() => { del.disabled = false; say("No se ha podido borrar."); }); return; }
+      del.dataset.sure = "1"; del.textContent = "¿Seguro? Pulsa otra vez"; setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = "Borrar"; } }, 4000);
+    };
+    ft.append(lab, del); c.append(ft); box.append(c);
+  }
+  return box;
+}
+function exportText() {
+  return st.lessons.map(l => "[" + (l.fecha || "") + " · " + (l.modo || "") + " · " + (l.tipo || "") + (l.activa === false ? " · sin usar" : "") + "]\nCliente: " + (l.cliente || "") + "\n" + (l.tipo === "bien" ? "Buena: " + (l.agente || "") : "Víctor: " + (l.victor || "") + (l.agente ? "\nAgente: " + l.agente : ""))).join("\n\n");
+}
+
+/* ---------- Vistas ---------- */
+const VIEWS = ["probar", "aprendido", "como"];
+function route() {
+  const h = (location.hash || "#probar").slice(1); const v = VIEWS.includes(h) ? h : "probar";
+  for (const x of VIEWS) { $("#v-" + x).hidden = x !== v; const t = $("#t-" + x); if (x === v) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
+  if (v === "probar" && st.turns.length) requestAnimationFrame(() => scrollEnd(false)); else scroller().scrollTop = 0;
+}
+function grow() { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 160) + "px"; }
+
+/* ---------- Arranque ---------- */
+loadLocal();
+for (const b of document.querySelectorAll(".seg button")) b.onclick = () => { if (st.mode !== b.dataset.mode) { setMode(b.dataset.mode); st.turns.push({ who: "sys", text: b.dataset.mode === "agente" ? "Modo agente" : "Modo copiloto" }); saveLocal(); render(); } };
+$("#form").addEventListener("submit", e => { e.preventDefault(); send(inp.value); });
+inp.addEventListener("input", grow);
+inp.addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(inp.value); } });
+$("#quick").checked = st.quick;
+$("#quick").onchange = e => { st.quick = e.target.checked; saveLocal(); };
+$("#nueva").onclick = () => { if (st.ctl) st.ctl.abort(); st.turns = []; st.paused = false; renderPaused(); saveLocal(); render(); say(""); scroller().scrollTop = 0; };
+const dock = $(".dock");
+const dockWatch = new ResizeObserver(() => document.documentElement.style.setProperty("--dockh", (dock.offsetHeight + 12) + "px"));
+dockWatch.observe(dock);
+$("#devolver").onclick = () => {
+  st.paused = false; st.turns.push({ who: "sys", text: "Víctor devolvió la conversación al agente." }); renderPaused(); saveLocal(); render();
+  const lastReal = [...st.turns].reverse().find(t => t.who !== "sys");
+  if (lastReal && lastReal.who === "cliente") ask();
+};
+$("#copyall").onclick = async () => {
+  if (!st.lessons.length) { $("#lnote").textContent = "No hay nada que copiar todavía."; return; }
+  try { await navigator.clipboard.writeText(exportText()); $("#lnote").textContent = "Copiado."; } catch (e) { $("#lnote").textContent = "No se ha podido copiar."; }
+};
+window.addEventListener("hashchange", route);
+function showKeyBox(on) { $("#keybox").hidden = !on; if (on) setTimeout(() => $("#keyinp").focus(), 0); }
+$("#keyform").addEventListener("submit", e => {
+  e.preventDefault();
+  const k = $("#keyinp").value.trim();
+  if (!k) { say("Pega la clave para guardarla."); return; }
+  setKey(k); $("#keyinp").value = ""; showKeyBox(false);
+  say(k.startsWith("sk-ant-") ? "Clave guardada en este navegador. Ya puedes probar." : "Clave guardada, aunque no tiene la forma habitual (sk-ant-…). Si falla, revísala.");
+});
+$("#keyclear").addEventListener("click", () => { setKey(""); location.hash = "#probar"; showKeyBox(true); say("Clave borrada de este navegador."); });
+showKeyBox(!getKey());
+setMode(st.mode); route(); render(); renderLessons();
+if (st.turns.length) setTimeout(scrollEnd, 50);
+
+dbPromise.then(db => {
+  if (!db) { st.dbReady = true; $("#lessons").textContent = ""; $("#lessons").append(el("p", "none", "Aquí no se puede guardar lo aprendido: abre la página en Claude con tu cuenta.")); return; }
+  st.db = db;
+  const timer = setTimeout(() => { if (!st.dbReady) $("#lnote").textContent = "Lo aprendido tarda en cargar; puede que no esté al día."; }, 10000);
+  db.collection("lecciones").orderBy("fecha", "desc").limit(200).onSnapshot(snap => {
+    st.lessons = snap.docs.map(d => Object.assign({}, d.data(), { id: d.id }));
+    if (!snap.metadata.fromCache) { st.dbReady = true; clearTimeout(timer); if ($("#lnote").textContent.startsWith("Lo aprendido tarda")) $("#lnote").textContent = ""; }
+    renderLessons();
+  }, err => { clearTimeout(timer); st.dbReady = true; $("#lnote").textContent = "No se ha podido cargar lo aprendido."; renderLessons(); });
+});
+}
+</script>
+</body>
+</html>
